@@ -1,0 +1,28 @@
+---
+description: Frontend Rules
+---
+
+UI source of truth:
+
+1. Figma MCP
+2. specs/ui
+
+Never infer layouts.
+
+Generate:
+
+- reusable components
+- responsive layouts
+- loading states
+- error states
+
+Use:
+
+- shadcn/ui
+- Tailwind
+
+Forbidden:
+
+- inline styles
+- hardcoded spacing
+- hardcoded colors

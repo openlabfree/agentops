@@ -1,0 +1,14 @@
+---
+description: Testing Rules
+---
+
+Every feature requires:
+
+- unit tests
+- integration tests
+
+Minimum:
+
+80% coverage
+
+No feature is complete without tests.

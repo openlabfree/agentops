@@ -1,0 +1,1574 @@
+openapi: 3.0.3
+info:
+  title: Sweet Flower Shop API
+  description: |
+    REST API for **Our Blooms®** (Sweet Flower Shop) — a marketing and catalog site.
+
+    **Sources:** `specs/ui/screens.md`, `specs/ui/flows.md`, `specs/domain/domain-model.md`,
+    `specs/database/schema.sql`.
+
+    **Scope:** Public read endpoints for Home, About, and Gallery pages; browsable product catalog;
+    services; site navigation and footer chrome.
+
+    **Out of scope:** Authentication, cart, checkout, orders, payments, promo redemption,
+    product detail pages, search/filter (per domain model and flows).
+
+    Admin CRUD endpoints are specified for content management. They require authentication
+    (Auth MCP per architecture rules) when implemented — not defined in this spec.
+  version: 1.0.0
+  contact:
+    name: Our Blooms®
+    email: hello@figma.com
+
+servers:
+  - url: http://localhost:8000/api/v1
+    description: Local development
+  - url: https://api.example.com/api/v1
+    description: Production (placeholder)
+
+tags:
+  - name: Health
+    description: Service health checks
+  - name: Site
+    description: Global layout — navigation, footer, business summary
+  - name: Pages
+    description: Aggregated page payloads for frontend routes
+  - name: Catalog
+    description: Product categories and seasonal arrangements (display-only)
+  - name: Services
+    description: Floral service offerings with page-specific copy
+  - name: Content
+    description: Promotions, brand story, and raw content resources
+  - name: Admin
+    description: CRUD for content management (requires auth when implemented)
+
+paths:
+  /health:
+    get:
+      tags: [Health]
+      operationId: getHealth
+      summary: Health check
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  /site-layout:
+    get:
+      tags: [Site]
+      operationId: getSiteLayout
+      summary: Get global site chrome
+      description: |
+        Returns navigation, footer, and business summary used on every page
+        (Nav + Footer per screens.md).
+      responses:
+        '200':
+          description: Site layout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteLayout'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /navigation-items:
+    get:
+      tags: [Site]
+      operationId: listNavigationItems
+      summary: List primary navigation items
+      description: Gallery, About, Contact (BR-020). Active items only by default.
+      parameters:
+        - $ref: '#/components/parameters/includeInactive'
+      responses:
+        '200':
+          description: Navigation items ordered by displayOrder
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/NavigationItem'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /pages:
+    get:
+      tags: [Pages]
+      operationId: listPages
+      summary: List routable pages
+      responses:
+        '200':
+          description: Page metadata
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PageSummary'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /pages/{pageKey}:
+    get:
+      tags: [Pages]
+      operationId: getPageByKey
+      summary: Get aggregated page payload
+      description: |
+        Returns all content required to render a screen, including sections,
+        media, CTAs, and page-specific data (services, products, promo).
+
+        Maps UI routes:
+        - `home` → `/`
+        - `about` → `/about`
+        - `gallery` → `/gallery`
+      parameters:
+        - $ref: '#/components/parameters/pageKey'
+      responses:
+        '200':
+          description: Full page payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagePayload'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /home:
+    get:
+      tags: [Pages]
+      operationId: getHomePage
+      summary: Get Home page payload
+      description: Alias for `GET /pages/home`. Includes hero, promo, carousel, services, CTAs.
+      responses:
+        '200':
+          description: Home page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HomePagePayload'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /about:
+    get:
+      tags: [Pages]
+      operationId: getAboutPage
+      summary: Get About page payload
+      description: Alias for `GET /pages/about`. Includes brand story, founder, consultation CTA.
+      responses:
+        '200':
+          description: About page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AboutPagePayload'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /gallery:
+    get:
+      tags: [Pages]
+      operationId: getGalleryPage
+      summary: Get Gallery page payload
+      description: |
+        Alias for `GET /pages/gallery`. Includes seasonal arrangements catalog and
+        service modules. Returns empty products array when catalog is empty (BR-026).
+      responses:
+        '200':
+          description: Gallery page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalleryPagePayload'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /product-categories:
+    get:
+      tags: [Catalog]
+      operationId: listProductCategories
+      summary: List product categories
+      parameters:
+        - $ref: '#/components/parameters/includeInactive'
+      responses:
+        '200':
+          description: Product categories
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ProductCategory'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /product-categories/{categoryId}/products:
+    get:
+      tags: [Catalog]
+      operationId: listProductsByCategory
+      summary: List products in a category
+      parameters:
+        - $ref: '#/components/parameters/categoryId'
+        - $ref: '#/components/parameters/includeInactive'
+      responses:
+        '200':
+          description: Products in category, ordered by displayOrder
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Product'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /products:
+    get:
+      tags: [Catalog]
+      operationId: listProducts
+      summary: List all active products
+      description: |
+        Browsable catalog (BR-001). Display-only — no cart or checkout.
+        Supports gallery empty state when `items` is empty.
+      parameters:
+        - name: categoryId
+          in: query
+          schema:
+            type: string
+            format: uuid
+          description: Filter by product category
+        - $ref: '#/components/parameters/includeInactive'
+      responses:
+        '200':
+          description: Product list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Product'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /products/{productId}:
+    get:
+      tags: [Catalog]
+      operationId: getProduct
+      summary: Get a product by ID
+      description: |
+        Returns catalog item details. No product detail *page* in UI (BR-003);
+        this endpoint supports API consumers and admin tools.
+      parameters:
+        - $ref: '#/components/parameters/productId'
+      responses:
+        '200':
+          description: Product
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /services:
+    get:
+      tags: [Services]
+      operationId: listServices
+      summary: List services with page-specific presentations
+      description: |
+        Returns the three canonical services (BR-013). Use `pageKey` to get
+        copy and ordering for Home (numbered 1–3) or Gallery (extended modules).
+      parameters:
+        - name: pageKey
+          in: query
+          schema:
+            $ref: '#/components/schemas/PageKey'
+          description: Filter presentations for a page context
+      responses:
+        '200':
+          description: Services with presentations
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ServiceWithPresentation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /services/{serviceId}:
+    get:
+      tags: [Services]
+      operationId: getService
+      summary: Get a service by ID
+      parameters:
+        - $ref: '#/components/parameters/serviceId'
+        - name: pageKey
+          in: query
+          schema:
+            $ref: '#/components/schemas/PageKey'
+      responses:
+        '200':
+          description: Service
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceWithPresentation'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /promotions/active:
+    get:
+      tags: [Content]
+      operationId: getActivePromotion
+      summary: Get active home hero promotion
+      description: |
+        Informational promo only (BR-004). Home hero placement (BR-005).
+        Returns 404 when no active promotion.
+      responses:
+        '200':
+          description: Active promotion
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Promotion'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /brand-story:
+    get:
+      tags: [Content]
+      operationId: getBrandStory
+      summary: Get brand story with founder and honored people
+      responses:
+        '200':
+          description: Brand story
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BrandStory'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /business:
+    get:
+      tags: [Content]
+      operationId: getBusiness
+      summary: Get business profile
+      description: Trade name, location, contact channels, brand identity.
+      responses:
+        '200':
+          description: Business profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Business'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  # ---------------------------------------------------------------------------
+  # Admin CRUD (auth required when implemented)
+  # ---------------------------------------------------------------------------
+
+  /admin/products:
+    get:
+      tags: [Admin]
+      operationId: adminListProducts
+      summary: '[Admin] List all products'
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/includeInactive'
+      responses:
+        '200':
+          description: All products
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Product'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags: [Admin]
+      operationId: adminCreateProduct
+      summary: '[Admin] Create a product'
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductCreate'
+      responses:
+        '201':
+          description: Product created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /admin/products/{productId}:
+    get:
+      tags: [Admin]
+      operationId: adminGetProduct
+      summary: '[Admin] Get product by ID'
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/productId'
+      responses:
+        '200':
+          description: Product
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      tags: [Admin]
+      operationId: adminUpdateProduct
+      summary: '[Admin] Update a product'
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/productId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductUpdate'
+      responses:
+        '200':
+          description: Product updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [Admin]
+      operationId: adminDeleteProduct
+      summary: '[Admin] Delete a product'
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/productId'
+      responses:
+        '204':
+          description: Product deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /admin/services/{serviceId}/presentations:
+    put:
+      tags: [Admin]
+      operationId: adminUpsertServicePresentation
+      summary: '[Admin] Create or update service presentation for a page'
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/serviceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServicePresentationUpsert'
+      responses:
+        '200':
+          description: Presentation updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServicePresentation'
+        '201':
+          description: Presentation created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServicePresentation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /admin/promotions:
+    post:
+      tags: [Admin]
+      operationId: adminCreatePromotion
+      summary: '[Admin] Create a promotion'
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PromotionCreate'
+      responses:
+        '201':
+          description: Promotion created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Promotion'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /admin/promotions/{promotionId}:
+    patch:
+      tags: [Admin]
+      operationId: adminUpdatePromotion
+      summary: '[Admin] Update a promotion'
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/promotionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PromotionUpdate'
+      responses:
+        '200':
+          description: Promotion updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Promotion'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [Admin]
+      operationId: adminDeletePromotion
+      summary: '[Admin] Delete a promotion'
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/promotionId'
+      responses:
+        '204':
+          description: Promotion deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /admin/content-sections/{sectionId}:
+    patch:
+      tags: [Admin]
+      operationId: adminUpdateContentSection
+      summary: '[Admin] Update a content section'
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/sectionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContentSectionUpdate'
+      responses:
+        '200':
+          description: Section updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentSection'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /admin/media-assets:
+    post:
+      tags: [Admin]
+      operationId: adminCreateMediaAsset
+      summary: '[Admin] Register a media asset'
+      description: URL should point to Cloudinary or approved CDN — not expiring Figma MCP URLs.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MediaAssetCreate'
+      responses:
+        '201':
+          description: Media asset created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaAsset'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Placeholder for Auth MCP integration. Public read endpoints do not require authentication.
+
+  parameters:
+    pageKey:
+      name: pageKey
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/PageKey'
+
+    categoryId:
+      name: categoryId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+    productId:
+      name: productId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+    serviceId:
+      name: serviceId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+    promotionId:
+      name: promotionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+    sectionId:
+      name: sectionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+    includeInactive:
+      name: includeInactive
+      in: query
+      schema:
+        type: boolean
+        default: false
+      description: Include inactive records (admin use)
+
+  responses:
+    BadRequest:
+      description: Invalid request parameters or body
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    Unauthorized:
+      description: Authentication required
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    Conflict:
+      description: Resource conflict (e.g. duplicate name)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    InternalError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+  schemas:
+    # -------------------------------------------------------------------------
+    # Primitives
+    # -------------------------------------------------------------------------
+
+    PageKey:
+      type: string
+      enum: [home, about, gallery]
+      description: |
+        Logical page key mapping to routes:
+        - home → /
+        - about → /about
+        - gallery → /gallery
+
+    PageRoute:
+      type: string
+      enum: ['/', '/about', '/gallery']
+
+    NavigationTargetType:
+      type: string
+      enum: [internal_route, mailto, external_url]
+
+    MediaRole:
+      type: string
+      enum:
+        - logo
+        - hero
+        - carousel_item
+        - feature
+        - portrait
+        - grid_item
+        - breaker
+        - product
+        - service
+        - footer
+        - promo
+        - other
+
+    ContactChannelType:
+      type: string
+      enum: [email, external_url]
+
+    ContactChannelPlacement:
+      type: string
+      enum: [nav, footer]
+
+    PersonStoryRole:
+      type: string
+      enum: [founder, honored]
+
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          example: NOT_FOUND
+        message:
+          type: string
+          example: Resource not found
+        details:
+          type: object
+          additionalProperties: true
+
+    HealthResponse:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+
+    Money:
+      type: object
+      required: [amount, currency, unitLabel]
+      properties:
+        amount:
+          type: number
+          format: double
+          minimum: 0.01
+          example: 55.00
+        currency:
+          type: string
+          minLength: 3
+          maxLength: 3
+          pattern: '^[A-Z]{3}$'
+          example: USD
+        unitLabel:
+          type: string
+          minLength: 1
+          example: Bunch
+
+  # -------------------------------------------------------------------------
+  # Media & navigation
+  # -------------------------------------------------------------------------
+
+    MediaAsset:
+      type: object
+      required: [id, url, altText]
+      properties:
+        id:
+          type: string
+          format: uuid
+        url:
+          type: string
+          format: uri
+        altText:
+          type: string
+          minLength: 1
+        width:
+          type: integer
+          minimum: 1
+          nullable: true
+        height:
+          type: integer
+          minimum: 1
+          nullable: true
+        aspectRatio:
+          type: number
+          format: double
+          nullable: true
+        mimeType:
+          type: string
+          nullable: true
+
+    MediaAssetCreate:
+      type: object
+      required: [url, altText]
+      properties:
+        url:
+          type: string
+          format: uri
+        altText:
+          type: string
+          minLength: 1
+        width:
+          type: integer
+          minimum: 1
+        height:
+          type: integer
+          minimum: 1
+        aspectRatio:
+          type: number
+          format: double
+        mimeType:
+          type: string
+
+    NavigationTarget:
+      type: object
+      required: [type, value]
+      properties:
+        type:
+          $ref: '#/components/schemas/NavigationTargetType'
+        value:
+          type: string
+          minLength: 1
+          description: Route path, email address, or absolute URL
+
+    NavigationItem:
+      type: object
+      required: [id, label, displayOrder, target]
+      properties:
+        id:
+          type: string
+          format: uuid
+        label:
+          type: string
+          example: Gallery
+        displayOrder:
+          type: integer
+          minimum: 1
+        isActive:
+          type: boolean
+          default: true
+        target:
+          $ref: '#/components/schemas/NavigationTarget'
+
+    CallToAction:
+      type: object
+      required: [id, label, target]
+      properties:
+        id:
+          type: string
+          format: uuid
+        label:
+          type: string
+          example: ABOUT US
+        target:
+          $ref: '#/components/schemas/NavigationTarget'
+
+  # -------------------------------------------------------------------------
+  # Business
+  # -------------------------------------------------------------------------
+
+    BrandIdentity:
+      type: object
+      required: [displayFont, bodyFont, primaryAccentColor]
+      properties:
+        displayFont:
+          type: string
+          example: Caprasimo
+        bodyFont:
+          type: string
+          example: Outfit
+        primaryAccentColor:
+          type: string
+          pattern: '^#[0-9A-Fa-f]{6}$'
+          example: '#FFC800'
+        registeredMark:
+          type: string
+          nullable: true
+          example: ®
+
+    BusinessLocation:
+      type: object
+      required: [city, state, displayLabel]
+      properties:
+        city:
+          type: string
+          example: Miami
+        state:
+          type: string
+          minLength: 2
+          maxLength: 2
+          pattern: '^[A-Z]{2}$'
+          example: FL
+        displayLabel:
+          type: string
+          example: Miami, FL
+
+    ContactChannel:
+      type: object
+      required: [channelType, placement, value]
+      properties:
+        channelType:
+          $ref: '#/components/schemas/ContactChannelType'
+        placement:
+          $ref: '#/components/schemas/ContactChannelPlacement'
+        value:
+          type: string
+          minLength: 1
+        isActive:
+          type: boolean
+          default: true
+
+    Business:
+      type: object
+      required: [id, tradeName, monogram]
+      properties:
+        id:
+          type: string
+          format: uuid
+        tradeName:
+          type: string
+          example: Our Blooms®
+        alternateName:
+          type: string
+          nullable: true
+          example: Bloom & Co.
+        monogram:
+          type: string
+          example: OB.
+        tagline:
+          type: string
+          nullable: true
+        brandIdentity:
+          $ref: '#/components/schemas/BrandIdentity'
+        location:
+          $ref: '#/components/schemas/BusinessLocation'
+        contactChannels:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContactChannel'
+
+    Person:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: Lily Smith
+        roleTitle:
+          type: string
+          nullable: true
+          example: Owner
+
+    BrandStoryPerson:
+      type: object
+      required: [person, storyRole]
+      properties:
+        person:
+          $ref: '#/components/schemas/Person'
+        storyRole:
+          $ref: '#/components/schemas/PersonStoryRole'
+        displayOrder:
+          type: integer
+          minimum: 1
+
+    BrandStory:
+      type: object
+      required:
+        - foundingReason
+        - originNarrative
+        - growthNarrative
+        - founder
+      properties:
+        foundingReason:
+          type: string
+        originNarrative:
+          type: string
+        growthNarrative:
+          type: string
+        legacyBrandReference:
+          type: string
+          nullable: true
+        founder:
+          $ref: '#/components/schemas/Person'
+        honoredPeople:
+          type: array
+          items:
+            $ref: '#/components/schemas/BrandStoryPerson'
+        portrait:
+          $ref: '#/components/schemas/MediaAsset'
+
+    Promotion:
+      type: object
+      required: [id, badgeLabel, offerText, placement, isActive]
+      properties:
+        id:
+          type: string
+          format: uuid
+        badgeLabel:
+          type: string
+          example: New
+        offerText:
+          type: string
+          example: 10% Off Your First Order
+        qualifierLabel:
+          type: string
+          nullable: true
+          example: Special
+        discountPercent:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 100
+          nullable: true
+          example: 10
+        placement:
+          type: string
+          example: home_hero
+        isActive:
+          type: boolean
+        startsAt:
+          type: string
+          format: date-time
+          nullable: true
+        endsAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    PromotionCreate:
+      type: object
+      required: [badgeLabel, offerText, placement]
+      properties:
+        badgeLabel:
+          type: string
+        offerText:
+          type: string
+        qualifierLabel:
+          type: string
+        discountPercent:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 100
+        placement:
+          type: string
+          default: home_hero
+        isActive:
+          type: boolean
+          default: true
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+
+    PromotionUpdate:
+      type: object
+      properties:
+        badgeLabel:
+          type: string
+        offerText:
+          type: string
+        qualifierLabel:
+          type: string
+        discountPercent:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 100
+        placement:
+          type: string
+        isActive:
+          type: boolean
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+
+  # -------------------------------------------------------------------------
+  # Catalog
+  # -------------------------------------------------------------------------
+
+    ProductCategory:
+      type: object
+      required: [id, name, uiLabel, slug]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: Seasonal Arrangements
+        uiLabel:
+          type: string
+          example: SEASONAL ARRANGEMENTS
+        slug:
+          type: string
+          example: seasonal-arrangements
+        displayOrder:
+          type: integer
+          minimum: 1
+        isActive:
+          type: boolean
+
+    Product:
+      type: object
+      required: [id, name, price, image, displayOrder, isActive]
+      properties:
+        id:
+          type: string
+          format: uuid
+        categoryId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: Dawn Bloom
+        price:
+          $ref: '#/components/schemas/Money'
+        image:
+          $ref: '#/components/schemas/MediaAsset'
+        displayOrder:
+          type: integer
+          minimum: 1
+        isActive:
+          type: boolean
+
+    ProductCreate:
+      type: object
+      required: [categoryId, name, priceAmount, unitLabel, imageId, displayOrder]
+      properties:
+        categoryId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+        priceAmount:
+          type: number
+          format: double
+          minimum: 0.01
+        priceCurrency:
+          type: string
+          minLength: 3
+          maxLength: 3
+          default: USD
+        unitLabel:
+          type: string
+          default: Bunch
+        imageId:
+          type: string
+          format: uuid
+        displayOrder:
+          type: integer
+          minimum: 1
+        isActive:
+          type: boolean
+          default: true
+
+    ProductUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        priceAmount:
+          type: number
+          format: double
+          minimum: 0.01
+        priceCurrency:
+          type: string
+          minLength: 3
+          maxLength: 3
+        unitLabel:
+          type: string
+        imageId:
+          type: string
+          format: uuid
+        displayOrder:
+          type: integer
+          minimum: 1
+        isActive:
+          type: boolean
+
+  # -------------------------------------------------------------------------
+  # Services
+  # -------------------------------------------------------------------------
+
+    Service:
+      type: object
+      required: [id, slug, title]
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+          example: floral-installations
+        title:
+          type: string
+          example: FLORAL INSTALLATIONS
+
+    ServicePresentation:
+      type: object
+      required: [pageKey, description]
+      properties:
+        pageKey:
+          $ref: '#/components/schemas/PageKey'
+        description:
+          type: string
+          minLength: 1
+        displayOrder:
+          type: integer
+          minimum: 1
+          nullable: true
+          description: Required for Home (1–3); null on Gallery
+        image:
+          $ref: '#/components/schemas/MediaAsset'
+
+    ServiceWithPresentation:
+      allOf:
+        - $ref: '#/components/schemas/Service'
+        - type: object
+          required: [presentation]
+          properties:
+            presentation:
+              $ref: '#/components/schemas/ServicePresentation'
+
+    ServicePresentationUpsert:
+      type: object
+      required: [pageKey, description]
+      properties:
+        pageKey:
+          $ref: '#/components/schemas/PageKey'
+        description:
+          type: string
+          minLength: 1
+        displayOrder:
+          type: integer
+          minimum: 1
+          nullable: true
+        imageId:
+          type: string
+          format: uuid
+
+  # -------------------------------------------------------------------------
+  # Content sections
+  # -------------------------------------------------------------------------
+
+    ContentSectionMedia:
+      type: object
+      required: [media, mediaRole, displayOrder]
+      properties:
+        media:
+          $ref: '#/components/schemas/MediaAsset'
+        mediaRole:
+          $ref: '#/components/schemas/MediaRole'
+        displayOrder:
+          type: integer
+          minimum: 1
+
+    ContentSection:
+      type: object
+      required: [id, sectionKey, displayOrder]
+      properties:
+        id:
+          type: string
+          format: uuid
+        sectionKey:
+          type: string
+          example: who-we-are
+        displayOrder:
+          type: integer
+          minimum: 1
+        eyebrow:
+          type: string
+          nullable: true
+        headline:
+          type: string
+          nullable: true
+        body:
+          type: string
+          nullable: true
+        media:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContentSectionMedia'
+        callToActions:
+          type: array
+          items:
+            $ref: '#/components/schemas/CallToAction'
+
+    ContentSectionUpdate:
+      type: object
+      properties:
+        eyebrow:
+          type: string
+        headline:
+          type: string
+        body:
+          type: string
+        displayOrder:
+          type: integer
+          minimum: 1
+
+  # -------------------------------------------------------------------------
+  # Page payloads (aggregated for frontend)
+  # -------------------------------------------------------------------------
+
+    Footer:
+      type: object
+      required: [monogram, location, contactLink, backgroundImage]
+      properties:
+        monogram:
+          type: string
+          example: OB.
+        location:
+          $ref: '#/components/schemas/BusinessLocation'
+        contactLink:
+          $ref: '#/components/schemas/NavigationTarget'
+        backgroundImage:
+          $ref: '#/components/schemas/MediaAsset'
+
+    SiteLayout:
+      type: object
+      required: [business, navigation, footer]
+      properties:
+        business:
+          $ref: '#/components/schemas/Business'
+        navigation:
+          type: array
+          items:
+            $ref: '#/components/schemas/NavigationItem'
+        footer:
+          $ref: '#/components/schemas/Footer'
+        logo:
+          type: object
+          properties:
+            tradeName:
+              type: string
+            homeRoute:
+              $ref: '#/components/schemas/PageRoute'
+
+    PageSummary:
+      type: object
+      required: [id, pageKey, route, title]
+      properties:
+        id:
+          type: string
+          format: uuid
+        pageKey:
+          $ref: '#/components/schemas/PageKey'
+        route:
+          $ref: '#/components/schemas/PageRoute'
+        title:
+          type: string
+        purpose:
+          type: string
+          nullable: true
+
+    PagePayload:
+      type: object
+      required: [page, sections]
+      properties:
+        page:
+          $ref: '#/components/schemas/PageSummary'
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContentSection'
+
+    HomePagePayload:
+      allOf:
+        - $ref: '#/components/schemas/PagePayload'
+        - type: object
+          required: [promotion, services]
+          properties:
+            promotion:
+              $ref: '#/components/schemas/Promotion'
+              nullable: true
+              description: Home hero promo (BR-005); null when inactive
+            services:
+              type: array
+              minItems: 3
+              maxItems: 3
+              items:
+                $ref: '#/components/schemas/ServiceWithPresentation'
+              description: Numbered services for What We Do (BR-014)
+
+    AboutPagePayload:
+      allOf:
+        - $ref: '#/components/schemas/PagePayload'
+        - type: object
+          required: [brandStory]
+          properties:
+            brandStory:
+              $ref: '#/components/schemas/BrandStory'
+
+    GalleryPagePayload:
+      allOf:
+        - $ref: '#/components/schemas/PagePayload'
+        - type: object
+          required: [products, services]
+          properties:
+            products:
+              type: array
+              items:
+                $ref: '#/components/schemas/Product'
+              description: Empty array triggers "No arrangements available" UI (BR-026)
+            productCategory:
+              $ref: '#/components/schemas/ProductCategory'
+            services:
+              type: array
+              minItems: 3
+              maxItems: 3
+              items:
+                $ref: '#/components/schemas/ServiceWithPresentation'
+              description: Gallery service modules (BR-015)

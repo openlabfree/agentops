@@ -1,0 +1,26 @@
+---
+description: Architecture Rules
+---
+
+Frontend:
+- Next.js 15
+- App Router
+- TypeScript
+- Tailwind
+
+Backend:
+- FastAPI
+- SQLAlchemy
+- PostgreSQL
+
+Storage:
+- Cloudinary
+
+Authentication:
+- Auth MCP only
+
+Deployment:
+- Vercel
+- Railway
+
+No direct infrastructure credentials allowed.

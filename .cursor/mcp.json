@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "sweet-mcp": {
+      "command": "/Users/logpoint/.nvm/versions/node/v22.17.0/bin/node",
+      "args": [
+        "/Users/logpoint/Developer/agentops/sweet-mcp/node_modules/tsx/dist/cli.mjs",
+        "/Users/logpoint/Developer/agentops/sweet-mcp/src/server.ts"
+      ],
+      "cwd": "/Users/logpoint/Developer/agentops/sweet-mcp",
+      "env": {
+        "SWEET_MCP_VERSION": "0.2.0"
+      }
+    }
+  }
+}

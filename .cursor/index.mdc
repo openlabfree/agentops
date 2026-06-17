@@ -1,0 +1,30 @@
+---
+description: Always Apply
+globs:
+alwaysApply: true
+---
+
+This repository is spec-first.
+
+Never start coding immediately.
+
+Always:
+
+1. Read specifications
+2. Produce implementation plan
+3. Wait for approval when architecture changes
+4. Generate tests
+5. Validate build
+
+Prefer:
+
+- TypeScript
+- Functional programming
+- Composition over inheritance
+- Reusable components
+
+Avoid:
+
+- any type
+- duplicated code
+- inline styling

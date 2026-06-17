@@ -1,0 +1,172 @@
+{
+  "$schema": "design-tokens",
+  "source": {
+    "figmaFileKey": "HWEQuCe3AdGJHbbb5xH8w2",
+    "figmaFileName": "sweet-flower",
+    "figmaUrl": "https://www.figma.com/design/HWEQuCe3AdGJHbbb5xH8w2/sweet-flower"
+  },
+  "color": {
+    "background": {
+      "primary": { "value": "#FFFFFF", "figma": "Background/Background" }
+    },
+    "text": {
+      "headline": { "value": "#171615", "figma": "Text/Headline" },
+      "body": { "value": "#2C2825", "figma": "Text/Body 1" },
+      "caption": { "value": "#575757", "figma": "Text/Caption" },
+      "muted": { "value": "rgba(0, 0, 0, 0.6)", "figma": "Text/Body 2" },
+      "onDark": { "value": "#F7F7F7", "figma": "Accent/Accent 7" },
+      "link": { "value": "#2C2825", "figma": "Link/Link" }
+    },
+    "accent": {
+      "primary": { "value": "#FFC800", "figma": "Accent/Accent 5" },
+      "black": { "value": "#000000", "figma": "Accent/Accent 6" }
+    },
+    "border": {
+      "divider": { "value": "#595959", "figma": "Divider/Divider" }
+    },
+    "overlay": {
+      "imageScrim": { "value": "rgba(0, 0, 0, 0.1)" },
+      "footerGradientEnd": { "value": "#4B4605" }
+    }
+  },
+  "typography": {
+    "fontFamily": {
+      "display": { "value": "Caprasimo, serif", "figma": "Caprasimo" },
+      "body": { "value": "Outfit, sans-serif", "figma": "Outfit" }
+    },
+    "display": {
+      "brand": {
+        "fontFamily": "display",
+        "fontSize": "30px",
+        "fontWeight": 400,
+        "lineHeight": 0.92,
+        "letterSpacing": "-0.9px",
+        "figma": "Display"
+      },
+      "footerMonogram": {
+        "fontFamily": "display",
+        "fontSize": "117px",
+        "fontWeight": 400,
+        "lineHeight": 0.92,
+        "letterSpacing": "-3.5px",
+        "figma": "Display (footer OB.)"
+      }
+    },
+    "heading": {
+      "h1": {
+        "fontFamily": "body",
+        "fontSize": "50px",
+        "fontWeight": 700,
+        "lineHeight": 1.4,
+        "letterSpacing": "-1px",
+        "textTransform": "uppercase",
+        "figma": "Heading 1"
+      },
+      "h2": {
+        "fontFamily": "body",
+        "fontSize": "40px",
+        "fontWeight": 700,
+        "lineHeight": 1.1,
+        "letterSpacing": "-1px",
+        "figma": "Heading 2"
+      },
+      "h3": {
+        "fontFamily": "body",
+        "fontSize": "50px",
+        "fontWeight": 700,
+        "lineHeight": 1.4,
+        "letterSpacing": "-1px",
+        "textTransform": "uppercase",
+        "figma": "Heading 1 (section titles)"
+      },
+      "h4": {
+        "fontFamily": "body",
+        "fontSize": "15px",
+        "fontWeight": 700,
+        "lineHeight": 1.4,
+        "letterSpacing": "-0.375px",
+        "figma": "Heading 4"
+      }
+    },
+    "body": {
+      "large": {
+        "fontFamily": "body",
+        "fontSize": "24px",
+        "fontWeight": 500,
+        "lineHeight": 1.4,
+        "letterSpacing": "-0.24px",
+        "figma": "Paragraph 2"
+      },
+      "default": {
+        "fontFamily": "body",
+        "fontSize": "16px",
+        "fontWeight": 400,
+        "lineHeight": 1.4,
+        "letterSpacing": "-0.4px",
+        "figma": "Paragraph 1 / Florist/Body"
+      }
+    },
+    "caption": {
+      "default": {
+        "fontFamily": "body",
+        "fontSize": "14px",
+        "fontWeight": 700,
+        "lineHeight": 1.4,
+        "letterSpacing": "0.28px",
+        "textTransform": "uppercase",
+        "figma": "Caption 1 / Florist/Subhead"
+      },
+      "large": {
+        "fontFamily": "body",
+        "fontSize": "18px",
+        "fontWeight": 700,
+        "lineHeight": 1.4,
+        "letterSpacing": "0",
+        "textTransform": "uppercase",
+        "figma": "Caption 2 / Florist/Subhead Large"
+      },
+      "footer": {
+        "fontFamily": "body",
+        "fontSize": "24px",
+        "fontWeight": 500,
+        "lineHeight": 1.4,
+        "letterSpacing": "-0.24px",
+        "figma": "Paragraph 2 (footer)"
+      }
+    }
+  },
+  "spacing": {
+    "pagePaddingX": { "desktop": "40px", "tablet": "20px", "mobile": "16px" },
+    "sectionPaddingY": {
+      "small": "100px",
+      "medium": "120px",
+      "large": "150px",
+      "xlarge": "200px"
+    },
+    "contentGap": {
+      "xs": "10px",
+      "sm": "20px",
+      "md": "40px",
+      "lg": "70px",
+      "xl": "80px"
+    },
+    "navHeight": { "desktop": "82px", "mobile": "70px" }
+  },
+  "layout": {
+    "maxContentWidth": "1500px",
+    "breakpoints": {
+      "mobile": { "width": 375, "figmaFrame": "Mobile" },
+      "tablet": { "width": 800, "figmaFrame": "Tablet" },
+      "desktop": { "width": 1280, "figmaFrame": "Desktop" }
+    }
+  },
+  "radius": {
+    "sm": "4px",
+    "md": "15px",
+    "lg": "30px"
+  },
+  "border": {
+    "width": "1px",
+    "style": "solid"
+  }
+}

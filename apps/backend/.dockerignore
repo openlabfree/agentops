@@ -1,0 +1,8 @@
+.venv
+.pytest_cache
+__pycache__
+*.pyc
+.env
+tests
+docker-compose.yml
+sweet_flower_shop_api.egg-info

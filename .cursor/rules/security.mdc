@@ -1,0 +1,20 @@
+---
+description: Security Rules
+---
+
+Never:
+
+- hardcode secrets
+- expose tokens
+- bypass auth
+
+Validate:
+
+- all inputs
+- uploads
+- API requests
+
+Use:
+
+- least privilege
+- environment variables

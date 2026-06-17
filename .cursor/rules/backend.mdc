@@ -1,0 +1,24 @@
+---
+description: Backend Rules
+---
+
+API source of truth:
+
+specs/api/openapi.yaml
+
+Database source of truth:
+
+specs/database/schema.sql
+
+Requirements:
+
+- typed responses
+- service layer
+- repository layer
+- validation
+
+Generate:
+
+- CRUD endpoints
+- tests
+- migrations

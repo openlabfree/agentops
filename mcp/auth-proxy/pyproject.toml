@@ -1,0 +1,16 @@
+[project]
+name = "auth-proxy"
+version = "0.1.0"
+description = "Auth MCP JWT validation boundary for Sweet Flower Shop"
+requires-python = ">=3.11"
+dependencies = [
+  "PyJWT>=2.10.0",
+]
+
+[build-system]
+requires = ["setuptools>=75.0.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["auth_proxy*"]
